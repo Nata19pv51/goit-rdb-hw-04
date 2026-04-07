@@ -1,0 +1,167 @@
+-- 1_a
+CREATE SCHEMA LibraryManagement;
+
+use LibraryManagement;
+
+-- 1_b
+CREATE TABLE authors (
+    author_id INT AUTO_INCREMENT PRIMARY KEY,
+    author_name VARCHAR(255) NOT NULL
+);
+
+-- 1_c
+CREATE TABLE genres (
+    genre_id INT AUTO_INCREMENT PRIMARY KEY,
+    genre_name VARCHAR(255) NOT NULL
+);
+
+-- 1_d
+CREATE TABLE books (
+    book_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    publication_year year NOT NULL,
+    author_id  INT, 
+    genre_id INT,
+    
+    FOREIGN KEY (author_id) REFERENCES authors(author_id),
+	FOREIGN KEY (genre_id) REFERENCES genres(genre_id)
+);
+
+-- 1_e
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL
+);
+
+-- 1_f
+CREATE TABLE borrowed_books (
+    borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+    book_id INT,
+    user_id INT,
+	borrow_date DATE,
+	return_date DATE,
+    
+    FOREIGN KEY (book_id) REFERENCES books(book_id),
+	FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+-- 2
+INSERT INTO authors (author_name)
+VALUES ('Jack London'), ('Stephen King'), ('Rudyard Kipling'), ('William Shakespeare');
+
+INSERT INTO genres (genre_name)
+VALUES ('Romance'), ('Fantasy'), ('Thriller'), ('Historical'), ('Biography');
+
+INSERT INTO books (title, publication_year, author_id, genre_id)
+VALUES ('Romeo and Juliet', '2016', 4, 1),
+	   ('The Dead Zone', '2021', 2, 3),
+       ('The Son of the Wolf', '2018', 1, 4);     
+
+INSERT INTO users (username, email)
+VALUES ('Natalya Dziubliuk', 'dziubliuk@gmail.com'), ('Anna Ivanova', 'a_ivanova@gmail.com'), ('Mike Bolyukh', 'm_bolyukh@ukr.net');
+
+INSERT INTO borrowed_books (book_id, user_id, borrow_date, return_date)
+VALUES (3, 1, '2026-03-01', '2026-04-06'),
+	   (2, 2, '2026-01-14', '2026-02-27');
+
+use bd_lesson3;
+-- 3
+SELECT c.name as cust_name,
+    c.contact as cust_contact,
+    c.city as cust_city,
+    CONCAT(e.first_name, ' ', e.last_name) as emp_name,
+    o.date,
+    sh.name as shipper,
+    sh.phone as shipper_phone,
+    p.name as product,
+    cat.name as category,
+    s.name as supplier,
+    od.quantity,
+    p.price
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN customers c ON o.customer_id = c.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers sh ON o.shipper_id = sh.id
+INNER JOIN suppliers s ON p.supplier_id = s.id;
+
+-- 4_1: Визначте, скільки рядків ви отримали (за допомогою оператора COUNT)
+SELECT COUNT(*) as count_rows
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN customers c ON o.customer_id = c.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers sh ON o.shipper_id = sh.id
+INNER JOIN suppliers s ON p.supplier_id = s.id;
+
+-- 4_2: Змініть декілька операторів INNER на LEFT чи RIGHT. Визначте, що відбувається з кількістю рядків 
+SELECT COUNT(*) as count_rows
+FROM order_details od
+LEFT JOIN orders o ON od.order_id = o.id
+LEFT JOIN customers c ON o.customer_id = c.id
+LEFT JOIN products p ON od.product_id = p.id
+LEFT JOIN categories cat ON p.category_id = cat.id
+LEFT JOIN employees e ON o.employee_id = e.employee_id
+LEFT JOIN shippers sh ON o.shipper_id = sh.id
+LEFT JOIN suppliers s ON p.supplier_id = s.id;
+
+-- 4_3: На основі запита з пункта 3 виконайте наступне: оберіть тільки ті рядки, де employee_id > 3 та ≤ 10
+SELECT c.name as cust_name,
+    c.contact as cust_contact,
+    c.city as cust_city,
+    CONCAT(e.first_name, ' ', e.last_name) as emp_name,
+    o.date,
+    sh.name as shipper,
+    sh.phone as shipper_phone,
+    p.name as product,
+    cat.name as category,
+    s.name as supplier,
+    od.quantity,
+    p.price
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN customers c ON o.customer_id = c.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers sh ON o.shipper_id = sh.id
+INNER JOIN suppliers s ON p.supplier_id = s.id
+WHERE e.employee_id > 3 and e.employee_id <= 10;
+
+-- 4_4: Згрупуйте за іменем категорії, порахуйте кількість рядків у групі, середню кількість товару
+SELECT cat.name as category,
+	COUNT(*) as count_raws, 
+    AVG(od.quantity) as avg_quantity
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN customers c ON o.customer_id = c.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers sh ON o.shipper_id = sh.id
+INNER JOIN suppliers s ON p.supplier_id = s.id
+GROUP BY cat.name;
+
+-- 4_5: Відфільтруйте рядки, де середня кількість товару більша за 21.
+--      Відсортуйте рядки за спаданням кількості рядків.
+--      Виведіть на екран (оберіть) чотири рядки з пропущеним першим рядком
+SELECT cat.name as category,
+	COUNT(*) as count_raws, 
+    AVG(od.quantity) as avg_quantity
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN customers c ON o.customer_id = c.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers sh ON o.shipper_id = sh.id
+INNER JOIN suppliers s ON p.supplier_id = s.id
+GROUP BY cat.name
+HAVING avg_quantity > 21
+ORDER BY count_raws DESC
+LIMIT 4 OFFSET 1;
